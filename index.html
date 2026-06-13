@@ -104,6 +104,18 @@ body{
 .sec-h a{font-size:10.5px;color:var(--gold-deep);text-decoration:none;letter-spacing:1px;text-transform:uppercase;font-weight:500}
 
 /* treatment cards */
+.treat-intro{padding:22px 16px 14px;text-align:center}
+.treat-eyebrow{font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--gold-deep);margin-bottom:8px}
+.treat-title{font-family:var(--serif);font-size:32px;font-weight:600;color:var(--teal);line-height:1.05;letter-spacing:.3px}
+.tabs{display:flex;gap:9px;overflow-x:auto;padding:4px 16px 16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:11px 20px;border-radius:24px;border:1.5px solid var(--line);background:#fff;color:var(--ink);
+  font-size:12.5px;font-weight:500;font-family:var(--sans);cursor:pointer;white-space:nowrap;transition:.2s;letter-spacing:.3px}
+.tab.sel{background:var(--grad-gold);border-color:transparent;color:#2a1f08;font-weight:600;box-shadow:0 4px 14px rgba(199,154,78,.32)}
+.treat-panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 16px;box-shadow:0 4px 18px rgba(24,22,20,.06);animation:fade .3s ease}
+.treat-panel .tcard{border:none;border-radius:0;background:transparent;box-shadow:none;margin:0;padding:18px 0}
+.treat-panel .tcard:active{transform:none}
+.treat-panel .tcard-div{border-bottom:1px solid var(--line)}
 .acc{margin-bottom:11px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(24,22,20,.04)}
 .acc-h{display:flex;align-items:center;gap:12px;padding:16px 15px;cursor:pointer;user-select:none;transition:background .2s}
 .acc-h:active{background:var(--cream)}
@@ -402,7 +414,12 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12
     <!-- TREATMENTS -->
     <div class="view" id="treatments">
       <div class="page-head"><div class="back" onclick="go('home')">←</div><h2>Treatments</h2></div>
-      <div class="pad" style="padding-top:14px" id="allTreatments"></div>
+      <div class="treat-intro">
+        <div class="treat-eyebrow">Our Treatments</div>
+        <h1 class="treat-title">Luxury treatment menu</h1>
+      </div>
+      <div class="tabs" id="treatTabs"></div>
+      <div class="pad" style="padding-top:6px" id="allTreatments"></div>
     </div>
 
     <!-- BOOKING / CHECKOUT -->
@@ -732,7 +749,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12
 <script>
 /* ---------- data (real, from drgvaesthetics.co.uk pricelist) ---------- */
 const categories=[
-  {cat:"Anti-Wrinkle Injections",ic:"💉",items:[
+  {cat:"Anti-Wrinkle Injections",tab:"Anti-Wrinkle",ic:"💉",items:[
     {n:"One Area",p:"£140",d:"Single treatment area"},
     {n:"Two Areas",p:"£200",d:"Two treatment areas"},
     {n:"Three Areas",p:"£250",d:"Forehead, frown & crow's feet"},
@@ -744,14 +761,14 @@ const categories=[
     {n:"Jaw Slimming (Bruxism)",p:"£250",d:"Slim jaw & ease grinding"},
     {n:"Excessive Sweating",p:"£400",d:"Hyperhidrosis treatment"}
   ]},
-  {cat:"Lip Enhancement",ic:"💋",items:[
+  {cat:"Lip Enhancement",tab:"Lips",ic:"💋",items:[
     {n:"Lips 0.5ml",p:"£180",d:"Subtle definition"},
     {n:"Lips 1ml",p:"£250",d:"Natural volume & shape"},
     {n:"Lips 1.5ml",p:"£330",d:"Fuller enhancement"},
     {n:"Lips 2ml",p:"£400",d:"Maximum volume"},
     {n:"Dissolving Lip Filler",p:"£200",d:"Reverse previous filler"}
   ]},
-  {cat:"Facial Volume & Contour",ic:"✨",items:[
+  {cat:"Facial Volume & Contour",tab:"Face & Contour",ic:"✨",items:[
     {n:"Nasolabial Lines",p:"£240",d:"Smooth nose-to-mouth lines"},
     {n:"Marionette Lines",p:"£240",d:"Soften mouth-to-chin lines"},
     {n:"Cheek Enhancement 1ml",p:"£380",d:"Restore mid-face volume"},
@@ -762,13 +779,13 @@ const categories=[
     {n:"Non-Surgical Rhinoplasty",p:"£400",d:"Reshape the nose"},
     {n:"PDO Threads",p:"From £600",d:"Non-surgical face lift"}
   ]},
-  {cat:"Body Treatments",ic:"💠",items:[
+  {cat:"Body Treatments",tab:"Body",ic:"💠",items:[
     {n:"Neck Lift",p:"£400",d:"Tighten & rejuvenate"},
     {n:"Hand Fillers",p:"£400",d:"Restore volume to hands"},
     {n:"Fat Dissolving Injections",p:"From £150",d:"Target stubborn fat"},
     {n:"Medical Weight Loss",p:"From £150",d:"Doctor-led programme"}
   ]},
-  {cat:"PRP Treatments",ic:"🩸",items:[
+  {cat:"PRP Treatments",tab:"PRP",ic:"🩸",items:[
     {n:"PRP Vampire Facial",p:"£200",d:"Platelet-rich rejuvenation"},
     {n:"PRP Hair Restoration",p:"£1250",d:"Course of 4–6 sessions"}
   ]}
@@ -785,10 +802,11 @@ const popular=[
 /* ---------- render treatments ---------- */
 let basket=[];
 function inBasket(name){return basket.some(b=>b.n===name);}
-function tcard(t){
+function tcard(t,divider){
   const added=inBasket(t.n);
   const safe=t.n.replace(/'/g,"\\'");
-  return `<div class="tcard" data-n="${t.n.replace(/"/g,'&quot;')}">
+  const div=divider?' tcard-div':'';
+  return `<div class="tcard${div}" data-n="${t.n.replace(/"/g,'&quot;')}">
     <div class="ic">${t.ic}</div>
     <div class="body" onclick="openDetail('${safe}')"><h4>${t.n}</h4><p>${t.d}</p></div>
     <div class="price"><b>${t.p}</b></div>
@@ -797,19 +815,27 @@ function tcard(t){
 }
 function renderTreatmentLists(){
   document.getElementById('homeTreatments').innerHTML=popular.map(t=>tcard(t)).join('');
-  document.getElementById('allTreatments').innerHTML=categories.map((c)=>
-    `<div class="acc">
-       <div class="acc-h" onclick="toggleAcc(this)">
-         <span class="acc-ic">${c.ic}</span>
-         <span class="acc-t">${c.cat}</span>
-         <span class="acc-n">${c.items.length}</span>
-         <span class="acc-ch">⌄</span>
-       </div>
-       <div class="acc-body">
-         ${c.items.map(it=>tcard({...it,ic:c.ic})).join('')}
-       </div>
-     </div>`
+  renderTabs();
+  renderTreatmentList();
+}
+let activeCat=0;
+function renderTabs(){
+  document.getElementById('treatTabs').innerHTML=categories.map((c,i)=>
+    `<button class="tab ${i===activeCat?'sel':''}" onclick="selectCat(${i})">${c.tab||c.cat}</button>`
   ).join('');
+}
+function selectCat(i){
+  activeCat=i;
+  renderTabs();
+  renderTreatmentList();
+  document.querySelector('.screen').scrollTo({top:document.getElementById('treatTabs').offsetTop-10,behavior:'smooth'});
+}
+function renderTreatmentList(){
+  const c=categories[activeCat];
+  document.getElementById('allTreatments').innerHTML=
+    `<div class="treat-panel">`+
+    c.items.map((it,idx)=>tcard({...it,ic:c.ic},idx<c.items.length-1)).join('')+
+    `</div>`;
 }
 
 function toggleAcc(h){
